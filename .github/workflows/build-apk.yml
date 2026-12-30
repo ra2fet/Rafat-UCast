@@ -67,7 +67,11 @@ jobs:
             exit 0
           fi
 
+          OUT_APK="RafatUcastV${VERSION}.apk"
+          cp "$APK_PATH" "$OUT_APK"
+          CAPTION=$(printf '🚀 RafatUCast v%s\n%s' "$VERSION" "$MSG")
+          
           curl -fsSL -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
             -F chat_id="${TELEGRAM_CHAT_ID}" \
-            -F document="@${APK_PATH}" \
-            -F caption="🚀 RafatUCast v${VERSION}%0A${MSG}"
+            -F document="@${OUT_APK}" \
+            -F caption="${CAPTION}"
