@@ -46,3 +46,28 @@ jobs:
           name: RafatUCast-debug-apk
           path: RafatUCast/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Send APK to Telegram channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram secrets not configured — skipping Telegram upload."
+            exit 0
+          fi
+
+          APK_PATH=$(find . -path "*/build/outputs/apk/debug/*.apk" | head -n 1)
+          GRADLE_FILE=$(find . -path "*/app/build.gradle.kts" | head -n 1)
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' "$GRADLE_FILE" 2>/dev/null || echo "latest")
+          MSG=$(git log -1 --pretty=%s)
+
+          if [ -z "$APK_PATH" ]; then
+            echo "No APK found — skipping Telegram upload."
+            exit 0
+          fi
+
+          curl -fsSL -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F chat_id="${TELEGRAM_CHAT_ID}" \
+            -F document="@${APK_PATH}" \
+            -F caption="🚀 RafatUCast v${VERSION}%0A${MSG}"
